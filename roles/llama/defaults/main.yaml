@@ -1,0 +1,13 @@
+llama:
+  enabled: false
+  replicas: 1
+  port: 80
+  image: ghcr.io/ggml-org/llama.cpp
+  version: server-vulkan
+  model:
+    file: "/models/"
+  server:
+    port: 8080
+    contextSize: 65536
+    threads: 4
+    batchSize: 512

@@ -1,0 +1,23 @@
+---
+- name: Deploy llama.cpp
+  kubernetes.core.helm:
+    name: llama
+    chart_ref: "{{ lookup('env', 'PWD') }}/roles/llama/files/llama"
+    namespace: default
+    state: "{%- if llama.enabled -%} present {%- else -%} absent {%- endif -%}"
+    values:
+      replicas: "{{ llama.replicas }}"
+      port: "{{ llama.port }}"
+      image: "{{ llama.image }}"
+      version: "{{ llama.version }}"
+      node: "{{ llama.node }}"
+      path: "{{ llama.path }}"
+      model:
+        file: "{{ llama.model.file }}"
+      server:
+        port: "{{ llama.server.port }}"
+        contextSize: "{{ llama.server.contextSize }}"
+        threads: "{{ llama.server.threads }}"
+        batchSize: "{{ llama.server.batchSize }}"
+  delegate_to: localhost
+  run_once: true
