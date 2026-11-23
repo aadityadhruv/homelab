@@ -8,6 +8,6 @@ llama:
     file: "/models/"
   server:
     port: 8080
-    contextSize: 65536
+    contextSize: 8192
     threads: 4
     batchSize: 512

@@ -20,26 +20,23 @@ spec:
       containers:
       - name: llama-cpp
         image: "{{ .Values.image }}:{{ .Values.version }}"
-
-        args:
-        - "--host"
-        - "0.0.0.0"
-        - "--port"
-        - "{{ .Values.server.port }}"
-        - "--models-dir"
-        - "{{ .Values.model.file }}"
-        - "--ctx-size"
-        - "{{ .Values.server.contextSize }}"
-        - "--threads"
-        - "{{ .Values.server.threads }}"
-        - "--batch-size"
-        - "{{ .Values.server.batchSize }}"
+        imagePullPolicy: Always
+        securityContext:
+          privileged: true
+        envFrom:
+        - configMapRef:
+            name: "{{ .Chart.Name }}-env"
         volumeMounts:
         - mountPath: "/models"
           name: "{{ .Chart.Name }}-volume"
           subPath: models
+        - mountPath: "/dev/dri"
+          name: "{{ .Chart.Name }}-dri"
 
       volumes:
       - name: "{{ .Chart.Name }}-volume"
         persistentVolumeClaim:
           claimName: "{{ .Chart.Name }}-pvc"
+      - name: "{{ .Chart.Name }}-dri"
+        hostPath:
+          path: /dev/dri

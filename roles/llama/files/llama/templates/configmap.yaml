@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "{{ .Chart.Name }}-env"
+  labels:
+    app: {{ .Chart.Name }}
+data:
+  LLAMA_ARG_SLEEP_IDLE_SECONDS: "-1"
+  LLAMA_ARG_MODELS_DIR: "{{ .Values.model.file }}"
+  LLAMA_ARG_PORT: "{{ .Values.server.port }}"
+  LLAMA_ARG_N_GPU_LAYERS: "99"
+  # Alternative ctx sizes: 32768, 98304, 131072
+  LLAMA_ARG_CTX_SIZE: "{{ .Values.server.contextSize }}"
+  LLAMA_ARG_THREADS: "{{ .Values.server.threads }}"
+  LLAMA_ARG_BATCH_SIZE: "{{ .Values.server.batchSize }}"
+  LLAMA_ARG_LOG_VERBOSITY: "5"
+  LLAMA_ARG_JINJA: "true"
+  LLAMA_ARG_FLASH_ATTN: "1"
+  LLAMA_ARG_MMPROJ_AUTO: "1"
+  LLAMA_ARG_N_PARALLEL: "1"
+  LLAMA_ARG_CACHE_TYPE_K: "q8_0"
+  LLAMA_ARG_CACHE_TYPE_V: "q8_0"

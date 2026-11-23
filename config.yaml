@@ -36,6 +36,10 @@ archivebox:
   enabled: true
 monitoring:
   enabled: true
+llama:
+  node: regice
+  path: "/home/k3s/llama"
+  enabled: true
 papermc:
   enabled: true
   version: 1.21.8
