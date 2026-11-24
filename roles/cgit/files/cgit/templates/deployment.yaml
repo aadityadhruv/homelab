@@ -29,6 +29,9 @@ spec:
           subPath: repos
       - name: soft-serve
         image: "{{ .Values.softserve.image }}:{{ .Values.softserve.version }}"
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
         volumeMounts:
         - mountPath: "/soft-serve"
           name: "{{ .Chart.Name }}-volume"
