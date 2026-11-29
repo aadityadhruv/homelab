@@ -3,7 +3,7 @@ llama:
   replicas: 1
   port: 80
   image: ghcr.io/ggml-org/llama.cpp
-  version: server-vulkan
+  version: server
   model:
     file: "/models/"
   server:
