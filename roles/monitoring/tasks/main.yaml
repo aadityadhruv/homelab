@@ -1,84 +1,189 @@
 ---
-- name: Add Prometheus remote chart
+- name: Add kube-prometheus-stack chart repo
   kubernetes.core.helm_repository:
-    name: prometheus
+    name: prometheus-community
     repo_url: https://prometheus-community.github.io/helm-charts
   delegate_to: localhost
   run_once: true
 
-- name: Add Prometheus PV
-  kubernetes.core.k8s:
-    state: "{%- if monitoring.enabled -%} present {%- else -%} absent {%- endif -%}"
-    definition:
-      apiVersion: v1
-      kind: PersistentVolume
-      metadata:
-        name: "prometheus-pv"
-        labels:
-          app: "prometheus-pv"
-      spec:
-        storageClassName: nfs
-        capacity:
-          storage: 8Gi
-        accessModes:
-          - ReadWriteMany
-        nfs:
-          server: "{{ nfs.server }}"
-          path: "{{ nfs.path }}"
-          readOnly: false
-  delegate_to: localhost
-  run_once: true
-
-- name: Add Prometheus PVC
-  kubernetes.core.k8s:
-    state: "{%- if monitoring.enabled -%} present {%- else -%} absent {%- endif -%}"
-    definition:
-      apiVersion: v1
-      kind: PersistentVolumeClaim
-      metadata:
-        name: prometheus-pvc
-        namespace: default
-      spec:
-        storageClassName: nfs
-        accessModes:
-          - ReadWriteMany
-        resources:
-          requests:
-            storage: 8Gi
-        selector:
-          matchLabels:
-            app: "prometheus-pv"
-  delegate_to: localhost
-  run_once: true
-
-- name: Deploy prometheus
+- name: Deploy kube-prometheus-stack
   kubernetes.core.helm:
-    name: prometheus
-    chart_ref: prometheus/prometheus
-    namespace: default
-    state: "{%- if monitoring.enabled -%} present {%- else -%} absent {%- endif -%}"
+    name: monitoring
+    chart_ref: prometheus-community/kube-prometheus-stack
+    chart_version: "{{ monitoring.chart_version }}"
+    namespace: "{{ monitoring.namespace }}"
+    create_namespace: true
+    state: "{{ 'present' if monitoring.enabled | default(false) else 'absent' }}"
     values:
-      alertmanager:
-        enabled: false
-      prometheus-pushgateway:
-        enabled: false
-      server:
+      prometheus:
         ingress:
+          enabled: true
           annotations:
             cert-manager.io/cluster-issuer: ca-issuer
-          enabled: true
           hosts:
             - prometheus.home
           tls:
             - secretName: prometheus-tls
               hosts:
                 - prometheus.home
-          securityContext:
-            runAsUser: 1000
-            runAsNonRoot: true
-            runAsGroup: 1000
-            fsGroup: 1000
-          persistentVolume:
-            existingClaim: "prometheus-pvc"
+        prometheusSpec:
+          retention: "{{ monitoring.retention }}"
+          # local-path storage is node-local, so pin to the node with the TSDB
+          nodeSelector:
+            kubernetes.io/hostname: "{{ monitoring.node }}"
+          storageSpec:
+            volumeClaimTemplate:
+              spec:
+                storageClassName: local-path
+                accessModes:
+                  - ReadWriteOnce
+                resources:
+                  requests:
+                    storage: "{{ monitoring.tsdb_size }}"
+      alertmanager:
+        enabled: true
+        alertmanagerSpec:
+          # Silence/alert state is trivial; no persistence needed for now
+          storage: {}
+        config:
+          global:
+            resolve_timeout: 5m
+          route:
+            receiver: ntfy
+            group_by: ['alertname', 'instance']
+            group_wait: 30s
+            group_interval: 5m
+            repeat_interval: 4h
+            # Helm deep-merges maps but replaces lists, so the chart default's
+            # Watchdog -> 'null' sub-route survives and references a receiver we
+            # removed. Clear it explicitly.
+            routes: []
+          receivers:
+            - name: ntfy
+              webhook_configs:
+                # ?template=alertmanager makes ntfy format the webhook payload
+                # into a readable title/message (built-in ntfy template)
+                - url: "http://ntfy.monitoring.svc/{{ monitoring.ntfy_topic }}?template=alertmanager"
+                  send_resolved: true
+      grafana:
+        enabled: true
+        nodeSelector:
+          kubernetes.io/hostname: "{{ monitoring.node }}"
+        ingress:
+          enabled: true
+          annotations:
+            cert-manager.io/cluster-issuer: ca-issuer
+          hosts:
+            - "{{ monitoring.grafana_host }}"
+          tls:
+            - secretName: grafana-tls
+              hosts:
+                - "{{ monitoring.grafana_host }}"
+        persistence:
+          enabled: true
+          storageClassName: local-path
+          size: 5Gi
+          # Keep the PVC across helm uninstall so dashboards survive
+          annotations:
+            helm.sh/resource-policy: keep
+  delegate_to: localhost
+  run_once: true
+
+- name: Deploy ntfy
+  kubernetes.core.k8s:
+    state: "{{ 'present' if monitoring.enabled | default(false) else 'absent' }}"
+    definition:
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: ntfy
+        namespace: "{{ monitoring.namespace }}"
+        labels:
+          app: ntfy
+      spec:
+        replicas: 1
+        selector:
+          matchLabels:
+            app: ntfy
+        template:
+          metadata:
+            labels:
+              app: ntfy
+          spec:
+            containers:
+              - name: ntfy
+                image: "{{ monitoring.ntfy_image }}"
+                args: ["serve"]
+                ports:
+                  - containerPort: 80
+                env:
+                  - name: NTFY_BASE_URL
+                    value: "https://{{ monitoring.ntfy_host }}"
+                readinessProbe:
+                  httpGet:
+                    path: /
+                    port: 80
+                  initialDelaySeconds: 5
+                livenessProbe:
+                  httpGet:
+                    path: /
+                    port: 80
+                  initialDelaySeconds: 15
+                resources:
+                  requests:
+                    cpu: 10m
+                    memory: 32Mi
+                  limits:
+                    memory: 128Mi
+  delegate_to: localhost
+  run_once: true
+
+- name: Expose ntfy service
+  kubernetes.core.k8s:
+    state: "{{ 'present' if monitoring.enabled | default(false) else 'absent' }}"
+    definition:
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: ntfy
+        namespace: "{{ monitoring.namespace }}"
+        labels:
+          app: ntfy
+      spec:
+        selector:
+          app: ntfy
+        ports:
+          - port: 80
+            targetPort: 80
+  delegate_to: localhost
+  run_once: true
+
+- name: Expose ntfy ingress
+  kubernetes.core.k8s:
+    state: "{{ 'present' if monitoring.enabled | default(false) else 'absent' }}"
+    definition:
+      apiVersion: networking.k8s.io/v1
+      kind: Ingress
+      metadata:
+        name: ntfy
+        namespace: "{{ monitoring.namespace }}"
+        annotations:
+          cert-manager.io/cluster-issuer: ca-issuer
+      spec:
+        tls:
+          - hosts:
+              - "{{ monitoring.ntfy_host }}"
+            secretName: ntfy-tls
+        rules:
+          - host: "{{ monitoring.ntfy_host }}"
+            http:
+              paths:
+                - path: /
+                  pathType: Prefix
+                  backend:
+                    service:
+                      name: ntfy
+                      port:
+                        number: 80
   delegate_to: localhost
   run_once: true

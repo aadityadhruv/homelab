@@ -42,9 +42,6 @@
     - name: Setup Fishnet
       include_role:
         name: fishnet
-    - name: Setup Prometheus
+    - name: Setup Monitoring
       include_role:
-        name: prometheus
-    - name: Setup Fishnet
-      include_role:
-        name: fishnet
+        name: monitoring

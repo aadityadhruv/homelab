@@ -1,0 +1,3 @@
+webtop:
+  enabled: false
+  replicas: 1

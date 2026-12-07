@@ -1,0 +1,14 @@
+---
+- name: Deploy Fishnet
+  kubernetes.core.helm:
+    name: "webtop-{{ webtop.user.name }}"
+    chart_ref: "{{ lookup('env', 'PWD') }}/roles/webtop/files/webtop"
+    namespace: devenv
+    state: "{%- if webtop.enabled -%} present {%- else -%} absent {%- endif -%}"
+    values:
+      replicas: "{{ webtop.replicas }}"
+      user:
+        name: "{{ webtop.user.name }}"
+        password: "{{ webtop.user.password }}"
+  delegate_to: localhost
+  run_once: true

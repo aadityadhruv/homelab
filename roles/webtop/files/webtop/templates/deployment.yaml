@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ .Chart.Name }}-{{ .Values.user.name }}-deployment"
+  labels:
+    app: {{ .Chart.Name }}-{{ .Values.user.name }}
+spec:
+  replicas: {{ .Values.replicas }}
+  selector:
+    matchLabels:
+      app: {{ .Chart.Name }}-{{ .Values.user.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Chart.Name }}-{{ .Values.user.name }}
+    spec:
+      containers:
+        - name: webtop-{{ .Values.user.name }}
+          image: lscr.io/linuxserver/webtop:fedora-xfce
+          imagePullPolicy: Always
+          volumeMounts:
+          - mountPath: "/config"
+            name: "{{ .Chart.Name }}-{{ .Values.user.name }}-volume"
+          env:
+            - name: CUSTOM_USER
+              value: {{ .Values.user.name }}
+            - name: PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Chart.Name }}-{{ .Values.user.name }}
+                  key: password
+          resources:
+            requests:
+              cpu: 1
+              memory: 2Gi
+              ephemeral-storage: 10Gi
+            limits:
+              cpu: 4
+              memory: 4Gi
+              ephemeral-storage: 10Gi
+      volumes:
+      - name: "{{ .Chart.Name }}-{{ .Values.user.name }}-volume"
+        persistentVolumeClaim:
+          claimName: {{ .Chart.Name }}-{{ .Values.user.name }}-pvc
+      restartPolicy: Always

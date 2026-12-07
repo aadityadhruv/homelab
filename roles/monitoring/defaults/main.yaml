@@ -1,2 +1,14 @@
-nfs:
-  path: "/mnt/nfs/k3s/prometheus"
+monitoring:
+  enabled: false
+  chart_version: "94.5.0"
+  namespace: monitoring
+  # Node the Prometheus TSDB is pinned to (local-path storage is node-local)
+  node: ampharos
+  retention: 15d
+  tsdb_size: 20Gi
+  grafana_host: grafana.home
+  ntfy_host: ntfy.home
+  ntfy_image: "binwiederhier/ntfy:v2.38.3"
+  # NOTE: this topic name is now guessable — anyone on the LAN can subscribe
+  # (read alerts) or publish (inject fake alerts). Re-add a random suffix if that matters.
+  ntfy_topic: "homelab-alerts"
