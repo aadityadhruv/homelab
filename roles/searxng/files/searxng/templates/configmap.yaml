@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "{{ .Chart.Name }}-config"
+data:
+  settings.yml: |
+    use_default_settings: true
+    server:
+      secret_key: "{{ .Values.secretKey }}"
+      limiter: false
+    search:
+      formats:
+        - html
+        - json

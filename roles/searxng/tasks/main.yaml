@@ -1,0 +1,15 @@
+---
+- name: Deploy SearXNG
+  kubernetes.core.helm:
+    name: searxng
+    chart_ref: "{{ lookup('env', 'PWD') }}/roles/searxng/files/searxng"
+    namespace: default
+    state: "{%- if searxng.enabled -%} present {%- else -%} absent {%- endif -%}"
+    values:
+      replicas: "{{ searxng.replicas }}"
+      port: "{{ searxng.port }}"
+      image: "{{ searxng.image }}"
+      version: "{{ searxng.version }}"
+      secret_key: "{{ searxng.secret_key }}"
+  delegate_to: localhost
+  run_once: true

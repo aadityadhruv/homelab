@@ -27,3 +27,6 @@
     - name: Setup Monitoring
       include_role:
         name: monitoring
+    - name: Setup SearXNG
+      include_role:
+        name: searxng

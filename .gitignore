@@ -5,3 +5,4 @@
 _archive
 .vim
 scripts/backups/*password
+/pass

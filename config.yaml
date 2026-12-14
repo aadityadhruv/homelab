@@ -47,6 +47,9 @@ miniflux:
   enabled: true
   version: 2.3.3
   path: /home/k3s/miniflux
+searxng:
+  enabled: true
+  secret_key: "change-me"
 servers:
   base: true
 ca:
