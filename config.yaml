@@ -9,7 +9,7 @@ jellyfin:
   version: 10.10.7
   enabled: true
 gonic:
-  version: 1c23771 #v0.16.4
+  version: v0.23.0
   enabled: true
 cgit:
   version: v2.6

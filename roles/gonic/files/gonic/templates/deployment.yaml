@@ -27,6 +27,12 @@ spec:
         - mountPath: "/playlists"
           name: "{{ .Chart.Name }}-volume"
           subPath: playlists
+      - name: korok
+        image: "{{ .Values.korok.image }}:{{ .Values.korok.version }}"
+        volumeMounts:
+        - mountPath: "/downloads"
+          name: "{{ .Chart.Name }}-volume"
+          subPath: music
       volumes:
         - name: "{{ .Chart.Name }}-volume"
           persistentVolumeClaim:

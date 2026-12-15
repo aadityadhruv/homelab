@@ -10,6 +10,9 @@
       port: "{{ gonic.port }}"
       image: "{{ gonic.image }}"
       version: "{{ gonic.version }}"
+      korok:
+        image: "{{ gonic.korok.image }}"
+        version: "{{ gonic.korok.version }}"
       nfs:
         server: "{{ nfs.server }}"
         path: "{{ nfs.path }}"
