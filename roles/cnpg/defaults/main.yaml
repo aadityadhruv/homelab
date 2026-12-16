@@ -1,0 +1,4 @@
+cnpg:
+  enabled: false
+  chart: "oci://ghcr.io/cloudnative-pg/charts/cloudnative-pg"
+  chart_version: "0.27.0"

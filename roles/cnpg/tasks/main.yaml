@@ -1,0 +1,10 @@
+---
+- name: Deploy CloudNativePG operator
+  kubernetes.core.helm:
+    name: cnpg
+    chart_ref: "{{ cnpg.chart }}"
+    chart_version: "{{ cnpg.chart_version }}"
+    namespace: default
+    state: "{%- if cnpg.enabled -%} present {%- else -%} absent {%- endif -%}"
+  delegate_to: localhost
+  run_once: true
