@@ -1,0 +1,22 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: forgejo-db
+spec:
+  instances: 1
+  storage:
+    size: 20Gi
+    storageClass: local-storage
+    pvcTemplate:
+      selector:
+        matchLabels:
+          app: forgejo-postgres-pv
+  affinity:
+    nodeSelector:
+      kubernetes.io/hostname: {{ forgejo.postgres.node }}
+  bootstrap:
+    initdb:
+      database: {{ forgejo.postgres.database }}
+      owner: {{ forgejo.postgres.user }}
+      secret:
+        name: forgejo-db-user

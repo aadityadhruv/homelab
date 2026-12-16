@@ -1,0 +1,19 @@
+forgejo:
+  enabled: false
+  chart: "oci://code.forgejo.org/forgejo-helm/forgejo"
+  chart_version: "17.3.4"
+  version: "15.0.13"
+  port: 80
+  host: "git.spacejunk.sh"
+  internal_host: "git.home"
+  admin:
+    username: "git"
+    email: "admin@spacejunk.sh"
+  postgres:
+    node: regirock
+    path: "/home/k3s/git"
+    user: forgejo
+    database: forgejo
+
+nfs:
+  path: "/mnt/nfs/k3s/git"

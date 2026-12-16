@@ -1,0 +1,71 @@
+---
+- name: Create Forgejo manifests
+  kubernetes.core.k8s:
+    state: "{%- if forgejo.enabled -%} present {%- else -%} absent {%- endif -%}"
+    template: "{{ lookup('env', 'PWD') }}/roles/forgejo/files/manifests/{{ manifest_file }}"
+    namespace: default
+  loop:
+    - secret-db-user.yaml
+    - pv-postgres.yaml
+    - pv-data.yaml
+    - pvc-data.yaml
+    - cluster.yaml
+    - ingress.yaml
+  loop_control:
+    loop_var: manifest_file
+  delegate_to: localhost
+  run_once: true
+
+
+- name: Deploy Forgejo
+  kubernetes.core.helm:
+    name: forgejo
+    chart_ref: "{{ forgejo.chart }}"
+    chart_version: "{{ forgejo.chart_version }}"
+    namespace: default
+    state: "{%- if forgejo.enabled -%} present {%- else -%} absent {%- endif -%}"
+    values:
+      image:
+        tag: "{{ forgejo.version }}"
+        rootless: true
+      persistence:
+        create: false
+        claimName: forgejo-data-pvc
+      ingress:
+        enabled: true
+        className: traefik
+        annotations:
+          cert-manager.io/cluster-issuer: "letsencrypt-prod"
+        hosts:
+          - host: "{{ forgejo.host }}"
+            paths:
+              - path: /
+                pathType: Prefix
+                port: http
+        tls:
+          - secretName: forgejo-tls-le
+            hosts:
+              - "{{ forgejo.host }}"
+      service:
+        ssh:
+          type: LoadBalancer
+          port: 22
+      gitea:
+        admin:
+          username: "{{ forgejo.admin.username }}"
+          email: "{{ forgejo.admin.email }}"
+          password: "{{ forgejo.admin_password }}"
+        config:
+          service:
+            DISABLE_REGISTRATION: true
+          repository:
+            ENABLE_PUSH_CREATE_USER: true
+          database:
+            DB_TYPE: postgres
+            HOST: forgejo-db-rw
+            NAME: "{{ forgejo.postgres.database }}"
+            USER: "{{ forgejo.postgres.user }}"
+            PASSWD: "{{ forgejo.db_password }}"
+  delegate_to: localhost
+  run_once: true
+  when: forgejo.enabled

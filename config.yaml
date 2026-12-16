@@ -11,9 +11,12 @@ jellyfin:
 gonic:
   version: v0.23.0
   enabled: true
-cgit:
-  version: v2.6
+cnpg:
   enabled: true
+forgejo:
+  enabled: true
+  version: 15.0.13
+  host: git.spacejunk.sh
 pihole:
   enabled: true
   baremetal: false 

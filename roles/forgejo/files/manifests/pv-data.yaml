@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: forgejo-data-pv
+  labels:
+    app: forgejo-data-pv
+spec:
+  storageClassName: nfs
+  capacity:
+    storage: 50Gi
+  accessModes:
+    - ReadWriteMany
+  nfs:
+    server: {{ nfs.server }}
+    path: {{ nfs.path }}
+    readOnly: false

@@ -36,9 +36,12 @@
     - name: Setup Actual
       include_role:
         name: actual
+    - name: Setup CNPG
+      include_role:
+        name: cnpg
     - name: Setup Git
       include_role:
-        name: cgit
+        name: forgejo
     - name: Setup Fishnet
       include_role:
         name: fishnet
