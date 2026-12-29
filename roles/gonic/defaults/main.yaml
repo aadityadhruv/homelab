@@ -6,7 +6,7 @@ gonic:
   version: v0.16.4
   korok:
     image: docker.io/aadityadhruv/korok
-    version: 0.1.1
+    version: latest
 
 nfs:
   path: "/mnt/nfs/k3s/gonic"
